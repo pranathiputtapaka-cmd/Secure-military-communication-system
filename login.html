@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Army Secure Login</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#04121a;
+  color:#e6f7f1;
+}
+
+.login-box{
+  width:340px;
+  margin:120px auto;
+  padding:25px;
+  background:#0c1720;
+  border-radius:10px;
+  text-align:center;
+  border:1px solid #00e6a8;
+}
+
+input{
+  width:90%;
+  padding:10px;
+  margin:10px 0;
+  border-radius:6px;
+  border:none;
+}
+
+button{
+  width:95%;
+  padding:12px;
+  background:#00e6a8;
+  border:none;
+  border-radius:6px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover{background:#00c896}
+h2{color:#00e6a8}
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+  <h2>🔐 Officer Login</h2>
+
+  <input type="text" id="uname" placeholder="Officer ID">
+  <input type="password" id="pass" placeholder="Access Code">
+
+  <button onclick="login()">LOGIN SECURELY</button>
+
+  <p style="color:#9fb6c3;font-size:13px">
+    Authorized Personnel Only
+  </p>
+</div>
+
+<script>
+const OFFICER_ID = "ARMY001";
+const ACCESS_CODE = "BRAVO2025";
+
+function login(){
+  const u = document.getElementById("uname").value.trim();
+  const p = document.getElementById("pass").value.trim();
+
+  if(u === OFFICER_ID && p === ACCESS_CODE){
+    alert("✅ Login Successful");
+    window.location.href = "main.html"; // 🔥 opens your big system
+  } else {
+    alert("❌ Access Denied. Invalid Credentials.");
+  }
+}
+</script>
+
+</body>
+</html>

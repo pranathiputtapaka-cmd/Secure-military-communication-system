@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Secure Military Communication System — Morse + Burst</title>
+<style>
+  :root{
+    --bg:#04121a; --panel:#0c1720; --accent:#00e6a8; --danger:#ff6b6b; --muted:#9fb6c3;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:linear-gradient(180deg,var(--bg),#021017);color:#e6f7f1;font-family:Inter,system-ui,Arial;
+  }
+  .wrap{max-width:1100px;margin:18px auto;padding:18px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{margin:0;color:var(--accent);font-size:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .card{background:linear-gradient(180deg,var(--panel),#071624);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+  input[type="text"], input[type="number"], textarea, select{
+    width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:#071826;color:#e6f7f1;
+    margin-top:6px;font-size:14px;outline:none;
+  }
+  textarea{resize:vertical;min-height:90px}
+  .controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{background:var(--accent);color:#001820;border:none;padding:10px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+  button.alt{background:#1b2630;color:var(--accent);border:1px solid rgba(0,230,168,0.08)}
+  .small{font-size:13px;color:var(--muted)}
+  .burst-area{position:relative;height:140px;border-radius:8px;background:linear-gradient(180deg,#061c24,#021018);overflow:hidden;border:1px dashed rgba(255,255,255,0.03);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+  .burst-box{position:absolute;left:-40%;top:26%;transform:translateY(-50%);padding:8px 14px;background:linear-gradient(90deg,#ffd66b,#fff);color:#000;border-radius:12px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,0.6);display:none;white-space:nowrap}
+  .morse-box{position:absolute;left:-40%;top:66%;transform:translateY(-50%);padding:6px 12px;background:rgba(255,255,255,0.06);color:var(--muted);border-radius:10px;font-weight:600;font-size:13px;display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log-list{max-height:220px;overflow:auto;margin-top:8px;background:rgba(0,0,0,0.12);padding:8px;border-radius:8px;font-size:13px}
+  .log-item{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.02)}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🔐 Secure Military Communication System — Morse Enabled</h1>
+      <div class="small">Burst Transmission + Encrypted Terminal + Morse (hex) — frontend only</div>
+    </header>
+
+    <div class="grid">
+      <!-- Sender / Burst transmitter -->
+      <div class="card">
+        <h3 style="margin:0;color:var(--accent)">Sender — Field Terminal</h3>
+        <label>Sender ID</label>
+        <input type="text" id="senderId" placeholder="Unit Alpha" value="Unit Alpha">
+
+        <label>Recipient ID</label>
+        <input type="text" id="recipientId" placeholder="Unit Bravo" value="Unit Bravo">
+
+        <label>Message</label>
+        <textarea id="plainText" placeholder="Type secret message...">Operation Alpha — proceed at 0200.</textarea>
+
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <div style="flex:1">
+            <label>Numeric Key (0–255)</label>
+            <input type="number" id="key" min="0" max="255" value="7">
+          </div>
+          <div style="width:150px">
+            <label>Self-destruct?</label>
+            <select id="selfDestruct">
+              <option value="yes">Yes (delete after decrypt)</option>
+              <option value="no" selected>No (keep)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button onclick="encryptAndSend()">🔒 Encrypt & Send (Burst)</button>
+          <button class="alt" onclick="clearSender()">✖ Clear</button>
+        </div>
+        <div id="morseOutput"
+        class="burst-morse"></div>
+
+        <label style="margin-top:12px">Burst Channel (encrypted payload will animate here)</label>
+        <div class="burst-area" id="burstArea" title="Click to paste last payload to receiver">
+          <div class="small" id="burstHint">No burst yet — send to create a burst transmission</div>
+          <div class="burst-box" id="burstBox"></div>
+          <div class="morse-box" id="morseBox"></div>
+        </div>
+
+        <div class="hint">Shown: <strong>Encrypted (hex)</strong> and its <strong>Morse</strong> representation. Click burst area to paste last payload into receiver.</div>
+      </div>
+
+      <!-- Receiver / Decryption -->
+      <div class="card">
+        <h3 style="margin:0;color:var(--accent)">Receiver — Decryption Console</h3>
+
+        <label>Paste Encrypted Payload (raw / hex / morse)</label>
+        <textarea id="encryptedInput" placeholder="Paste encrypted burst payload here..."></textarea>
+
+        <label>Key used to encrypt (numeric)</label>
+        <input type="number" id="recvKey" min="0" max="255" value="7">
+
+        <div class="controls">
+          <button onclick="decryptPayload()">🛰️ Decrypt</button>
+          <button class="alt" onclick="clearReceiver()">✖ Clear</button>
+        </div>
+
+        <label style="margin-top:12px">Decrypted Output</label>
+        <div id="decryptedOut" style="min-height:80px;padding:10px;border-radius:8px;background:#03161a;color:var(--muted)"></div>
+
+        <label style="margin-top:12px">Transmission Log (persistent)</label>
+        <div class="log-list" id="logList"></div>
+      </div>
+    </div>
+
+    <footer>All data stored locally (localStorage). Report auto-downloads on each send.</footer>
+  </div>
+
+<script>
+/* Secure Military Communication System + Morse
+   - encryptAndSend: builds JSON payload, encrypts with shift+base64, then hex-encodes encrypted bytes
+   - hex -> Morse (digits 0-9 + A-F) for transmission readability; both hex & morse displayed
+   - receiver accepts raw encrypted, hex, or morse input
+   - logs saved to localStorage under 'smc_logs'; auto-download report on each send
+*/
+
+// --------- Storage / report helpers ----------
+const STORAGE_KEY = 'smc_logs';
+let logs = loadLogs();
+renderLogs();
+
+function loadLogs(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveLogs(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); }
+function addLog(entry){
+  logs.push(entry);
+  saveLogs();
+  renderLogs();
+  autoDownloadReport();
+}
+function renderLogs(){
+  const el = document.getElementById('logList');
+  el.innerHTML = '';
+  if(!logs.length){ el.innerHTML = '<div class="small" style="padding:8px;color:var(--muted)">No transmissions yet.</div>'; return; }
+  const list = logs.slice(-100).reverse();
+  list.forEach((l)=>{
+    const d = document.createElement('div');
+    d.className = 'log-item';
+    d.textContent = `[${new Date(l.timeISO).toLocaleString()}] ${l.event}`;
+    el.appendChild(d);
+  });
+}
+function buildReportText(){
+  const header = '🔒 Secure Transmission Log\n============================\n';
+  if(!logs.length) return header + '\nNo transmissions.\n';
+  const lines = logs.map((l,i)=> `${i+1}. ${new Date(l.timeISO).toLocaleString()} — ${l.event}`);
+  return header + '\n' + lines.join('\n') + '\n';
+}
+function autoDownloadReport(){
+  try{
+    const text = buildReportText();
+    const blob = new Blob([text], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = (new Date()).toISOString().replace(/[:.]/g,'-');
+    a.download = `smc_report_${stamp}.txt`;
+    a.href = url; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    console.log('Auto-report downloaded.');
+  }catch(e){ console.warn('Auto-download failed', e); }
+}
+
+// --------- Encryption helpers ----------
+function encryptString(plainText, key){
+  // base64 of UTF-8 then shift each byte by key
+  const b64 = btoa(unescape(encodeURIComponent(plainText)));
+  const k = parseInt(key) || 0;
+  let out = '';
+  for(let i=0;i<b64.length;i++){
+    out += String.fromCharCode((b64.charCodeAt(i) + k) % 256);
+  }
+  return out;
+}
+function decryptString(encText, key){
+  const k = parseInt(key) || 0;
+  let b64 = '';
+  for(let i=0;i<encText.length;i++){
+    b64 += String.fromCharCode((encText.charCodeAt(i) - k + 256) % 256);
+  }
+  const decoded = decodeURIComponent(escape(atob(b64)));
+  return decoded;
+}
+
+// convert any string (possibly non-ascii) to hex string (uppercase)
+function stringToHex(s){
+  let hex = '';
+  for(let i=0;i<s.length;i++){
+    const h = s.charCodeAt(i).toString(16).padStart(2,'0');
+    hex += h;
+  }
+  return hex.toUpperCase();
+}
+function hexToString(hex){
+  if(!hex) return '';
+  const out = [];
+  for(let i=0;i<hex.length;i+=2){
+    const pair = hex.substr(i,2);
+    out.push(String.fromCharCode(parseInt(pair,16)));
+  }
+  return out.join('');
+}
+
+// --------- Morse mapping for 0-9 and A-F (hex)
+const MORSE_MAP = {
+  'A': '.-', 'B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-',
+  '5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'
+};
+const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE_MAP).map(([k,v])=>[v,k]));
+
+// hex string (characters 0-9 A-F) -> morse string with spaces between letters
+function hexToMorse(hex){
+  return hex.split('').map(ch => MORSE_MAP[ch] || '?').join(' ');
+}
+// morse string -> hex (expects morse tokens separated by spaces)
+function morseToHex(morse){
+  const tokens = morse.trim().split(/\s+/);
+  let out = '';
+  for(const t of tokens){
+    const c = REVERSE_MORSE[t];
+    if(!c) return null; // invalid token
+    out += c;
+  }
+  return out;
+}
+
+// --------- Burst animation (shows hex & morse) ----------
+function showBurstAnimation(hexText, morseText){
+  const box = document.getElementById('burstBox');
+  const mbox = document.getElementById('morseBox');
+  const hint = document.getElementById('burstHint');
+  box.textContent = (hexText.length>120 ? hexText.slice(0,116)+'...' : hexText);
+  mbox.textContent = (morseText.length>240 ? morseText.slice(0,236)+'...' : morseText);
+  box.style.display = 'block';
+  mbox.style.display = 'block';
+  hint.style.display = 'none';
+  box.style.left = '-40%';
+  mbox.style.left = '-40%';
+  const duration = 3200;
+  const start = performance.now();
+  function frame(now){
+    const t = (now - start) / duration;
+    if(t >= 1){
+      box.style.display = 'none';
+      mbox.style.display = 'none';
+      hint.style.display = '';
+      return;
+    }
+    const eased = t*t*(3-2*t);
+    const leftPct = (-40 + eased * 160);
+    box.style.left = (leftPct) + '%';
+    mbox.style.left = (leftPct) + '%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// --------- Sender actions ----------
+function encryptAndSend(){
+  const sender = (document.getElementById('senderId').value || 'Unknown');
+  const recipient = (document.getElementById('recipientId').value || 'Unknown');
+  const plain = (document.getElementById('plainText').value || '').trim();
+  if(!plain){ alert('Type a message first!'); return; }
+  const key = parseInt(document.getElementById('key').value || '0');
+  const selfDestruct = document.getElementById('selfDestruct').value === 'yes';
+
+  const payload = {
+    sender: sender,
+    recipient: recipient,
+    message: plain,
+    selfDestruct: selfDestruct,
+    sentISO: (new Date()).toISOString()
+  };
+  const payloadStr = JSON.stringify(payload);
+
+  // encrypt (shifted base64)
+  const encryptedRaw = encryptString(payloadStr, key);
+
+  // hex encode encrypted bytes (safe ASCII)
+  const hex = stringToHex(encryptedRaw); // uppercase hex string
+
+  // morse from hex (only 0-9 A-F)
+  const morse = hexToMorse(hex);
+
+  // show burst animation with hex and morse
+  showBurstAnimation(hex, morse);
+
+  // store last payloads for paste convenience
+  const area = document.getElementById('burstArea');
+  area.dataset.lastEncryptedRaw = encryptedRaw;
+  area.dataset.lastHex = hex;
+  area.dataset.lastMorse = morse;
+
+  // try copy hex to clipboard for safe paste
+  try{ navigator.clipboard.writeText(hex); }catch(e){ /* ignore */ }
+
+  // log send event
+  addLog({ timeISO: new Date().toISOString(), event: `SENT by ${sender} -> ${recipient} (self-destruct: ${selfDestruct ? 'yes':'no'})` });
+
+  alert('Encrypted burst sent! Hex payload copied to clipboard (if permitted).');
+}
+
+// clear sender
+function clearSender(){
+  document.getElementById('plainText').value = '';
+}
+
+// --------- Receiver actions ----------
+function decryptPayload(){
+  const input = (document.getElementById('encryptedInput').value || '').trim();
+  const key = parseInt(document.getElementById('recvKey').value || '0');
+  const outEl = document.getElementById('decryptedOut');
+  outEl.textContent = '';
+  if(!input){ alert('Paste encrypted payload first!'); return; }
+
+  let encryptedRaw = null;
+
+  // detect morse? (contains '.' or '-')
+  if(/[.\-]/.test(input) && !/^[0-9A-Fa-f]+$/.test(input.replace(/\s+/g,''))){
+    // treat as morse tokens
+    const maybeHex = morseToHex(input);
+    if(!maybeHex){ alert('Invalid Morse payload.'); return; }
+    encryptedRaw = hexToString(maybeHex);
+  } else if(/^[0-9A-Fa-f\s]+$/.test(input) && /[0-9A-Fa-f]/.test(input)){
+    // treat as hex (maybe with spaces)
+    const compact = input.replace(/\s+/g,'').toUpperCase();
+    if(compact.length % 2 !== 0){ alert('Invalid hex length.'); return; }
+    encryptedRaw = hexToString(compact);
+  } else {
+    // treat as raw encrypted string (as before)
+    encryptedRaw = input;
+  }
+
+  try{
+    const jsonStr = decryptString(encryptedRaw, key);
+    const payload = JSON.parse(jsonStr);
+    const lines = [];
+    lines.push(`Sender: ${payload.sender}`);
+    lines.push(`Recipient: ${payload.recipient}`);
+    lines.push(`Sent: ${new Date(payload.sentISO).toLocaleString()}`);
+    lines.push(`Message: ${payload.message}`);
+    lines.push(`Self-destruct: ${payload.selfDestruct ? 'Yes' : 'No'}`);
+    outEl.style.color = '#dfffe8';
+    outEl.innerHTML = lines.map(l=>`<div>${escapeHtml(l)}</div>`).join('');
+
+    addLog({ timeISO: new Date().toISOString(), event: `RECEIVED by ${payload.recipient} from ${payload.sender}` });
+
+    if(payload.selfDestruct){
+      setTimeout(()=>{
+        outEl.innerHTML = `<div style="color:${getComputedStyle(document.body).getPropertyValue('--muted')}">Message self-destructed.</div>`;
+        document.getElementById('encryptedInput').value = '';
+      }, 3500);
+    }
+  }catch(e){
+    alert('Failed to decrypt — wrong key or corrupted payload.');
+    outEl.style.color = '#ffb3b3';
+    outEl.textContent = 'Decryption error.';
+  }
+}
+
+// util: escape html
+function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+function clearReceiver(){
+  document.getElementById('encryptedInput').value = '';
+  document.getElementById('decryptedOut').textContent = '';
+}
+
+// click burst area to paste last hex into receiver
+document.getElementById('burstArea').addEventListener('click', ()=>{
+  const area = document.getElementById('burstArea');
+  const hex = area.dataset.lastHex;
+  const morse = area.dataset.lastMorse;
+  if(hex){
+    document.getElementById('encryptedInput').value = hex;
+    alert('Hex payload pasted into receiver input.');
+  } else {
+    alert('No recent encrypted payload available — send a burst first.');
+  }
+});
+
+// seed demo
+(function seedDemo(){
+  if(loadLogs().length === 0){
+    addLog({ timeISO: new Date().toISOString(), event: 'System ready — demo initialized' });
+  }
+})();
+</script>
+</body>
+</html>

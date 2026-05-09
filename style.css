@@ -1,0 +1,152 @@
+/* ===== GLOBAL ===== */
+body{
+  margin:0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0,255,150,0.08), transparent 40%),
+    #020b10;
+  color:#d7ffe9;
+}
+
+/* ===== LOGIN CONTAINER ===== */
+.login-box{
+  width:360px;
+  margin:110px auto;
+  padding:28px;
+  background:linear-gradient(145deg,#07161d,#020b10);
+  border-radius:12px;
+  text-align:center;
+  border:1px solid #00ff9c;
+  box-shadow:
+    0 0 18px rgba(0,255,156,0.25),
+    inset 0 0 12px rgba(0,255,156,0.08);
+  position:relative;
+}
+
+/* ===== TOP BAR ===== */
+.login-box::before{
+  content:"SECURE MILITARY ACCESS";
+  position:absolute;
+  top:-12px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#00ff9c;
+  color:#02140c;
+  font-size:10px;
+  font-weight:bold;
+  padding:3px 10px;
+  border-radius:4px;
+  letter-spacing:1px;
+}
+
+/* ===== HEADING ===== */
+h2{
+  color:#00ff9c;
+  margin-bottom:18px;
+  letter-spacing:1px;
+  text-shadow:0 0 6px rgba(0,255,156,0.6);
+}
+
+/* ===== INPUT FIELDS ===== */
+input{
+  width:92%;
+  padding:11px;
+  margin:10px 0;
+  border-radius:6px;
+  border:1px solid #0f3a2d;
+  background:#03141a;
+  color:#d7ffe9;
+  outline:none;
+  transition:0.25s;
+}
+
+input::placeholder{
+  color:#7aaea0;
+}
+
+input:focus{
+  border-color:#00ff9c;
+  box-shadow:0 0 6px rgba(0,255,156,0.5);
+}
+
+/* ===== BUTTON ===== */
+button{
+  width:96%;
+  padding:12px;
+  margin-top:6px;
+  background:linear-gradient(180deg,#00ff9c,#00c77a);
+  border:none;
+  border-radius:6px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+  color:#012018;
+  letter-spacing:0.5px;
+  transition:0.25s;
+  box-shadow:0 4px 12px rgba(0,255,156,0.35);
+}
+
+button:hover{
+  background:linear-gradient(180deg,#00e68a,#00b86e);
+  transform:translateY(-1px);
+  box-shadow:0 6px 18px rgba(0,255,156,0.45);
+}
+
+button:active{
+  transform:scale(0.98);
+}
+
+/* ===== BURST CHANNEL ===== */
+.burst-box{
+  position:relative;
+  margin-top:15px;
+  padding:10px;
+  background:rgba(255,255,255,0.05);
+  border-radius:10px;
+  overflow:hidden;
+  height:70px;
+  border:1px solid rgba(0,255,156,0.2);
+}
+
+/* ===== HEX ANIMATION ===== */
+.hex-box{
+  position:absolute;
+  left:-40%;
+  top:30%;
+  transform:translateY(-50%);
+  padding:6px 12px;
+  background:#ffd369;
+  color:#000;
+  border-radius:10px;
+  font-weight:bold;
+  white-space:nowrap;
+}
+
+/* ===== MORSE CODE (FIXED) ===== */
+.morse-box{
+  position:absolute;
+  left:-40%;
+  top:70%;
+  transform:translateY(-50%);
+  padding:6px 12px;
+  background:rgba(255,255,255,0.08);
+  color:#00ff9c;
+  border-radius:10px;
+  font-weight:600;
+  font-size:13px;
+
+  display:block;
+  white-space:nowrap;
+
+  overflow:auto;   /* ✅ FIXED (was hidden) */
+  max-width:90%;
+}
+
+/* ===== FOOTER NOTE ===== */
+.note{
+  color:#7aaea0;
+  font-size:12px;
+  margin-top:12px;
+  letter-spacing:0.6px;
+  text-transform:uppercase;
+}
